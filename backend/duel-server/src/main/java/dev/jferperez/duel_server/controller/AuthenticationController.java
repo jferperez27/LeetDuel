@@ -5,6 +5,7 @@ import dev.jferperez.duel_server.dto.RegisterUserDto;
 import dev.jferperez.duel_server.dto.VerifyUserDto;
 import dev.jferperez.duel_server.model.User;
 import dev.jferperez.duel_server.responses.LoginResponse;
+import dev.jferperez.duel_server.responses.UserResponse;
 import dev.jferperez.duel_server.service.AuthenticationService;
 import dev.jferperez.duel_server.service.JwtService;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +24,8 @@ public class AuthenticationController {
 
     // Registers a new user.
     @PostMapping("/signup")
-    public ResponseEntity<User> register(@RequestBody RegisterUserDto registerUserDto) {
-        User registerdUser = authenticationService.signup(registerUserDto);
-        return ResponseEntity.ok(registerdUser);
+    public ResponseEntity<UserResponse> register(@RequestBody RegisterUserDto registerUserDto) {
+        return ResponseEntity.ok(UserResponse.from(authenticationService.signup(registerUserDto)));
     }
 
     // Authenticates a user and returns a JWT.

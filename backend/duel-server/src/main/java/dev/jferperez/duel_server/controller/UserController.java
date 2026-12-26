@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import dev.jferperez.duel_server.responses.UserResponse;
 
 @RequestMapping("/users")
 @RestController
@@ -21,15 +22,14 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<User> authenticatedUser() {
+    public ResponseEntity<UserResponse> authenticatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currUser = (User) authentication.getPrincipal();
-        return ResponseEntity.ok(currUser);
+        return ResponseEntity.ok(UserResponse.from(currUser));
     }
 
     @GetMapping("/")
-    public ResponseEntity<List<User>> allUsers() {
-        List<User> users = userService.allUsers();
-        return ResponseEntity.ok(users);
+    public ResponseEntity<List<UserResponse>> allUsers() {
+        return ResponseEntity.ok(userService.allUsers().stream().map(UserResponse::from).toList());
     }
 }
