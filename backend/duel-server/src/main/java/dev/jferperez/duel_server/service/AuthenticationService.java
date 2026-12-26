@@ -8,6 +8,7 @@ import dev.jferperez.duel_server.repository.UserRepository;
 import jakarta.mail.MessagingException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -39,25 +40,16 @@ public class AuthenticationService {
         user.setVerificationCode(generateVerificationCode());
         user.setVerificationExpiration(LocalDateTime.now().plusMinutes(15));
         user.setEnabled(false);
+
+        User saved = userRepository.save(user);
         sendVerificationEmail(user);
-        return userRepository.save(user);
+        return saved;
     }
 
     public User authenticate(LoginUserDto dto) {
-        User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (!user.isEnabled()) {
-            throw new RuntimeException("Account not verified. Please verify account");
-        }
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        dto.getEmail(),
-                        dto.getPassword()
-                )
-        );
-
-        return user;
+        Authentication auth = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword()));
+        return (User) auth.getPrincipal();
     }
 
     public void verifyUser(VerifyUserDto dto) {
@@ -66,6 +58,10 @@ public class AuthenticationService {
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();
 
+            // To prevent double verifications
+            if (user.isEnabled()) {
+                throw new RuntimeException("User already verified");
+            }
             // If verification is expired
             if (user.getVerificationExpiration().isBefore(LocalDateTime.now())) {
                 throw new RuntimeException("Verification code has expired");
@@ -132,7 +128,7 @@ public class AuthenticationService {
 
         try {
             emailService.sendVerificationEmail(user.getEmail(), subject, htmlMessage);
-        } catch (MessagingException e) {
+        } catch (MessagingException | org.springframework.mail.MailException e) {
             e.printStackTrace();
         }
     }
