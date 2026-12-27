@@ -1,5 +1,6 @@
 package dev.jferperez.duel_server.controller;
 
+import dev.jferperez.duel_server.responses.ApiException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -23,5 +24,10 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail dataIntegrityViolation() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Email or username already in use");
+    }
+
+    @ExceptionHandler(ApiException.class)
+    ProblemDetail apiException(ApiException e) {
+        return ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
     }
 }
