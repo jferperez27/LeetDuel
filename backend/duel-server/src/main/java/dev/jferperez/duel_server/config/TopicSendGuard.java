@@ -20,6 +20,15 @@ public class TopicSendGuard implements ChannelInterceptor {
                 throw new MessageDeliveryException(message, "Clients may only send to /app");
             }
         }
+
+        // only subscribe to one exact match id.
+        if (SimpMessageHeaderAccessor.getMessageType(headers) == SimpMessageType.SUBSCRIBE) {
+            String destination = SimpMessageHeaderAccessor.getDestination(headers);
+            if (destination == null || !destination.matches("/topic/match/[0-9a-f-]{36}")) {
+                throw new MessageDeliveryException(message, "Invalid subscription");
+            }
+        }
+
         return message;
     }
 }
